@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PH Lotto Results – Single‑File App</title>
+  <meta name="description" content="Lightweight single‑file web app for Philippine lotto results. Asia/Manila timezone. No build tools required." />
+  <style>
+    :root{
+      --bg: #0b0f14; --panel:#111822; --muted:#718096; --text:#e6eef8; --accent:#60a5fa; --good:#22c55e; --warn:#f59e0b; --bad:#ef4444;
+      --chip:#1f2937; --chip-border:#334155; --card:#0f172a; --ring:#334155; --shadow: 0 6px 30px rgba(0,0,0,.28);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:linear-gradient(180deg,#0b0f14,#0b1320);color:var(--text);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial,"Apple Color Emoji","Segoe UI Emoji"}
+    a{color:var(--accent);text-decoration:none}
+    .wrap{max-width:1100px;margin-inline:auto;padding:24px}
+    header{display:flex;gap:14px;align-items:center;justify-content:space-between;margin-bottom:18px}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:40px;height:40px;border-radius:10px;background:radial-gradient(60% 60% at 30% 30%, #93c5fd, transparent),
+           linear-gradient(135deg,#1d4ed8,#0ea5e9 60%,#14b8a6);box-shadow:inset 0 0 0 2px rgba(255,255,255,.08), var(--shadow)}
+    h1{font-size:18px;margin:0}
+    .toolbar{display:flex;gap:10px;flex-wrap:wrap}
+    .btn{background:#0b1220;border:1px solid var(--ring);color:var(--text);padding:8px 12px;border-radius:10px;cursor:pointer}
+    .btn:hover{border-color:#4b5563}
+    .btn.primary{background:#0b3b74;border-color:#1d4ed8}
+    .btn.ghost{background:transparent}
+    .tag{display:inline-flex;gap:8px;align-items:center;border:1px solid var(--ring);border-radius:999px;padding:6px 10px;background:#0d1524;color:#cbd5e1}
+
+    /* Tabs */
+    .tabs{display:flex;gap:8px;margin:16px 0 8px}
+    .tab{padding:8px 12px;border-radius:10px;border:1px solid var(--ring);cursor:pointer;background:#0c1526;color:#cbd5e1}
+    .tab.active{background:#13243f;border-color:#2a4365;color:#e6eef8}
+
+    /* Layout */
+    .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}
+    .col-12{grid-column:span 12}
+    .col-6{grid-column:span 6}
+    .col-4{grid-column:span 4}
+    @media (max-width: 960px){ .col-6,.col-4{grid-column:span 12} }
+
+    .panel{background:var(--panel);border:1px solid var(--ring);border-radius:16px;padding:14px;box-shadow:var(--shadow)}
+    .panel h2{font-size:14px;margin:0 0 10px 0;color:#cbd5e1}
+
+    .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+    .muted{color:var(--muted)}
+    .sep{height:1px;background:#1f2937;border:0;margin:8px 0}
+
+    /* Countdown strip */
+    .strip{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;border:1px dashed #2b3a52;border-radius:12px;background:linear-gradient(180deg,#0e1729,#0a1220)}
+    .chip{display:inline-flex;gap:8px;align-items:center;background:var(--chip);border:1px solid var(--chip-border);color:#cbd5e1;padding:6px 10px;border-radius:999px}
+
+    /* Cards */
+    .cards{display:grid;grid-template-columns:repeat(12,1fr);gap:12px}
+    .card{grid-column:span 4;background:var(--card);border:1px solid var(--ring);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow)}
+    @media (max-width: 960px){ .card{grid-column:span 12} }
+    .game{display:flex;gap:10px;align-items:center}
+    .gicon{width:28px;height:28px;border-radius:8px;background:#0c2345;display:grid;place-items:center;border:1px solid #1d3357}
+    .gname{font-weight:600}
+    .badge{margin-left:auto;font-size:12px;padding:4px 8px;border-radius:8px;border:1px solid #334155}
+    .badge.pending{background:#2f2f0b;border-color:#525252;color:#fef08a}
+    .badge.official{background:#0b2f16;border-color:#1f5131;color:#86efac}
+    .nums{font-variant-numeric:tabular-nums;letter-spacing:.5px;font-size:20px;display:flex;flex-wrap:wrap;gap:6px}
+    .num{display:inline-grid;place-items:center;min-width:36px;height:36px;padding:0 10px;border-radius:10px;border:1px solid #2b3a52;background:#0b1529}
+    .meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:#cbd5e1}
+
+    .kvs{display:flex;gap:10px;flex-wrap:wrap}
+    .kv{background:#0c1526;border:1px solid var(--ring);border-radius:10px;padding:8px 10px}
+
+    /* Schedule table */
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:10px;border-bottom:1px solid #1f2937;text-align:left}
+    th{color:#94a3b8;font-weight:600}
+
+    /* Footer */
+    footer{margin:18px 0 10px;color:#94a3b8}
+    .small{font-size:12px}
+
+    /* Modal */
+    dialog{background:var(--panel);border:1px solid var(--ring);border-radius:16px;color:var(--text);padding:0;max-width:720px;width:96%}
+    dialog header{padding:14px;border-bottom:1px solid #1f2937}
+    dialog .content{padding:14px}
+    dialog form .row{align-items:flex-end}
+    dialog::backdrop{background:rgba(2,6,23,.66)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>PH Lotto Results</h1>
+          <div class="muted small">Single‑file app · Asia/Manila</div>
+        </div>
+      </div>
+      <div class="toolbar">
+        <span id="lastUpdated" class="tag" title="Last updated"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> <span>—</span></span>
+        <button class="btn" id="btnImport">Import JSON</button>
+        <button class="btn" id="btnExport">Export</button>
+        <button class="btn" id="btnSettings">Settings</button>
+        <button class="btn primary" id="btnRefresh">Refresh</button>
+      </div>
+    </header>
+
+    <!-- Tabs -->
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button class="tab active" data-tab="today">Today</button>
+      <button class="tab" data-tab="history">History</button>
+      <button class="tab" data-tab="schedule">Schedule</button>
+    </nav>
+
+    <!-- Countdown strip -->
+    <div class="strip panel" id="countdownStrip">
+      <div class="row">
+        <span class="chip" id="dateChip">—</span>
+        <span class="chip">Next draws: 2:00 PM • 5:00 PM • 9:00 PM</span>
+      </div>
+      <div class="row">
+        <div class="kvs">
+          <div class="kv"><strong>Next draw in:</strong> <span id="nextDrawIn">—</span></div>
+          <div class="kv"><strong>Status:</strong> <span id="statusText">Demo Mode</span></div>
+        </div>
+        <div class="row">
+          <input id="datePicker" type="date" class="btn" title="Pick a date" />
+          <button class="btn" id="btnToday">Today</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panels -->
+    <section id="panel-today" class="panel">
+      <h2>Results</h2>
+      <div id="cards" class="cards"></div>
+      <div id="emptyState" class="muted" style="padding:14px;display:none">No results for the selected date.</div>
+    </section>
+
+    <section id="panel-history" class="panel" hidden>
+      <h2>History (Last 7 Days)</h2>
+      <div id="historyList"></div>
+    </section>
+
+    <section id="panel-schedule" class="panel" hidden>
+      <h2>Default Draw Schedule</h2>
+      <p class="muted small">You can override this in Settings. Schedules may change—verify with official PCSO announcements.</p>
+      <div class="grid">
+        <div class="col-12">
+          <table id="scheduleTable">
+            <thead><tr><th>Game</th><th>Draw Days</th><th>Times</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer class="small">
+      Built as a single‑file demo. Data source configurable in Settings. Not affiliated with PCSO.
+    </footer>
+  </div>
+
+  <!-- Settings Modal -->
+  <dialog id="settingsModal" aria-label="Settings">
+    <header class="row" style="justify-content:space-between">
+      <strong>Settings</strong>
+      <button class="btn ghost" id="btnCloseSettings">✕</button>
+    </header>
+    <div class="content">
+      <form id="settingsForm" onsubmit="return false">
+        <div class="row" style="gap:12px">
+          <div style="flex:1;min-width:260px">
+            <label for="dataUrl" class="muted small">Results JSON Endpoint</label>
+            <input id="dataUrl" class="btn" style="width:100%" placeholder="https://your.api/results?date=YYYY-MM-DD" />
+            <div class="small muted" style="margin-top:6px">Must return JSON shaped like the example shown below. CORS must allow your domain.</div>
+          </div>
+          <div>
+            <label class="muted small">&nbsp;</label><br>
+            <button class="btn" id="btnTestFetch">Test & Load</button>
+          </div>
+        </div>
+        <div class="sep"></div>
+        <details>
+          <summary><strong>Example JSON (copy & adapt)</strong></summary>
+<pre id="exampleJson" class="small" style="white-space:pre-wrap;background:#0b1220;border:1px solid #1f2937;border-radius:10px;padding:10px;overflow:auto"></pre>
+        </details>
+        <div class="sep"></div>
+        <div class="row">
+          <button class="btn primary" id="btnSaveSettings">Save</button>
+          <button class="btn" id="btnClearSettings" type="button">Clear</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <input type="file" id="fileInput" accept="application/json" hidden />
+
+  <script>
+  (function(){
+    const $ = (sel, par=document) => par.querySelector(sel);
+    const $$ = (sel, par=document) => Array.from(par.querySelectorAll(sel));
+
+    // ---------- State
+    const TZ = 'Asia/Manila';
+    const STORE_KEY = 'phlotto.settings.v1';
+    const HISTORY_KEY = 'phlotto.history.v1';
+    const DRAW_TIMES = ['14:00','17:00','21:00']; // 24h HH:MM in Asia/Manila
+
+    const defaultSchedule = [
+      { game:'2D (EZ2)', days:'Daily', times:'2:00 PM, 5:00 PM, 9:00 PM' },
+      { game:'3D (Swertres)', days:'Daily', times:'2:00 PM, 5:00 PM, 9:00 PM' },
+      { game:'4D', days:'Mon • Wed • Fri', times:'9:00 PM' },
+      { game:'6D', days:'Tue • Thu • Sat', times:'9:00 PM' },
+      { game:'Lotto 6/42', days:'Tue • Thu • Sat', times:'9:00 PM' },
+      { game:'Mega Lotto 6/45', days:'Mon • Wed • Fri', times:'9:00 PM' },
+      { game:'Super Lotto 6/49', days:'Tue • Thu • Sun', times:'9:00 PM' },
+      { game:'Grand Lotto 6/55', days:'Mon • Wed • Sat', times:'9:00 PM' },
+      { game:'Ultra Lotto 6/58', days:'Tue • Fri • Sun', times:'9:00 PM' },
+    ];
+
+    let settings = loadSettings();
+
+    // ---------- Utilities
+    function manilaParts(d=new Date()){
+      const parts = new Intl.DateTimeFormat('en-CA', {timeZone:TZ, year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false}).formatToParts(d);
+      const G = k => parts.find(p=>p.type===k).value;
+      return { y:G('year'), M:G('month'), d:G('day'), h:G('hour'), m:G('minute'), s:G('second') };
+    }
+    function todayYMD(){ const p = manilaParts(); return `${p.y}-${p.M}-${p.d}`; }
+    function toPeso(n){ if(n==null||isNaN(n)) return '—'; return new Intl.NumberFormat('en-PH', {style:'currency', currency:'PHP', maximumFractionDigits:2}).format(n); }
+    function fmtTimeHM(hhmm){ const [H,M] = hhmm.split(':').map(Number); const d = new Date(); d.setHours(H, M, 0, 0); return new Intl.DateTimeFormat('en-PH', {hour:'numeric', minute:'2-digit'}).format(d); }
+    function fromYMDTime(ymd, hhmm){ return new Date(`${ymd}T${hhmm}:00+08:00`); }
+    function timeUntil(date){ const ms = date - new Date(); if (ms<=0) return '00:00:00'; const s = Math.floor(ms/1000); const h = Math.floor(s/3600); const m = Math.floor((s%3600)/60); const sec = s%60; return [h,m,sec].map(v=>String(v).padStart(2,'0')).join(':'); }
+    function groupBy(arr, key){ return arr.reduce((a,x)=>((a[x[key]]??=[]).push(x),a),{}); }
+    function saveSettings(){ localStorage.setItem(STORE_KEY, JSON.stringify(settings)); }
+    function loadSettings(){ try{ return JSON.parse(localStorage.getItem(STORE_KEY)) || { dataUrl:'', schedule: defaultSchedule }; }catch(e){ return { dataUrl:'', schedule: defaultSchedule }; } }
+    function saveHistory(date, draws){ try{ const h = JSON.parse(localStorage.getItem(HISTORY_KEY) || '{}'); h[date] = draws; localStorage.setItem(HISTORY_KEY, JSON.stringify(h)); }catch(e){} }
+    function loadHistory(){ try{ return JSON.parse(localStorage.getItem(HISTORY_KEY) || '{}'); }catch(e){ return {}; } }
+
+    // ---------- Demo data (fallback)
+    function demoData(ymd){
+      const [y,m,d]=ymd.split('-').map(Number); const seed = y*10000+m*100+d; let t = seed;
+      function rnd(n){ t=(t*9301+49297)%233280; return Math.floor((t/233280)*n); }
+      const mknums = (count, max, pad=2)=> Array.from({length:count},()=>String(rnd(max)+1).padStart(pad,'0')).join('-');
+      const draws = [];
+      const base = [
+        {game:'3D', time:'14:00', nums: mknums(3,9,1)},
+        {game:'2D', time:'14:00', nums: mknums(2,31,2)},
+        {game:'3D', time:'17:00', nums: mknums(3,9,1)},
+        {game:'2D', time:'17:00', nums: mknums(2,31,2)},
+        {game:'4D', time:'21:00', nums: mknums(4,9,1)},
+        {game:'6D', time:'21:00', nums: mknums(6,9,1)},
+        {game:'6/42', time:'21:00', nums: mknums(6,42,2), jackpot: (rnd(50)+12)*1_000_000, winners: rnd(3)},
+        {game:'6/45', time:'21:00', nums: mknums(6,45,2), jackpot: (rnd(70)+20)*1_000_000, winners: rnd(3)},
+        {game:'6/49', time:'21:00', nums: mknums(6,49,2), jackpot: (rnd(90)+50)*1_000_000, winners: rnd(3)},
+        {game:'6/55', time:'21:00', nums: mknums(6,55,2), jackpot: (rnd(120)+100)*1_000_000, winners: rnd(3)},
+        {game:'6/58', time:'21:00', nums: mknums(6,58,2), jackpot: (rnd(140)+150)*1_000_000, winners: rnd(3)},
+      ];
+      for (const b of base){ draws.push({game:b.game,time:b.time,numbers:b.nums,status:'official',jackpot:b.jackpot??null,winners:typeof b.winners==='number'?b.winners:null}); }
+      return { date: ymd, timezone: TZ, draws };
+    }
+
+    // ---------- Fetcher
+    async function fetchResults(ymd){
+      const url = (settings.dataUrl||'').trim();
+      if(!url){ setStatus('Demo Mode (no data URL set)'); return demoData(ymd); }
+      // Allow placeholders in URL
+      const final = url.includes('{date}') ? url.replace('{date}', ymd) : (url.includes('date=')? url : (url + (url.includes('?')?'&':'?') + 'date=' + ymd));
+      try{
+        const res = await fetch(final, {cache:'no-store'});
+        if(!res.ok) throw new Error('HTTP '+res.status);
+        const data = await res.json();
+        setStatus('Official Source');
+        return data;
+      }catch(err){
+        console.warn('Fetch failed, falling back to demo:', err);
+        setStatus('Demo Mode (fetch failed)');
+        return demoData(ymd);
+      }
+    }
+
+    // ---------- Render
+    function renderSchedule(){
+      const tb = $('#scheduleTable tbody'); tb.innerHTML='';
+      (settings.schedule||defaultSchedule).forEach(row=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${row.game}</td><td>${row.days}</td><td>${row.times}</td>`;
+        tb.appendChild(tr);
+      });
+    }
+
+    function renderResults(payload){
+      const cards = $('#cards'); const empty = $('#emptyState');
+      cards.innerHTML='';
+      if(!payload || !Array.isArray(payload.draws) || payload.draws.length===0){ empty.style.display='block'; return; }
+      empty.style.display='none';
+
+      const groups = groupBy(payload.draws, 'time');
+      const order = DRAW_TIMES.filter(t=>groups[t]).concat(Object.keys(groups).filter(t=>!DRAW_TIMES.includes(t)).sort());
+
+      for(const t of order){
+        const set = groups[t];
+        // time header chip
+        const header = document.createElement('div'); header.className='chip'; header.style.margin='6px 0'; header.textContent = `Draw ${fmtTimeHM(t)}`;
+        cards.appendChild(header);
+
+        for(const d of set){
+          const card = document.createElement('div'); card.className='card';
+          const badgeClass = d.status==='official' ? 'official' : 'pending';
+          const nums = String(d.numbers||'').split('-').map(n=>n.trim()).filter(Boolean);
+          card.innerHTML = `
+            <div class="game">
+              <div class="gicon" aria-hidden="true">🎟️</div>
+              <div class="gname">${escapeHtml(d.game)}</div>
+              <span class="badge ${badgeClass}">${d.status||'pending'}</span>
+            </div>
+            <div class="nums">${nums.map(n=>`<span class="num">${escapeHtml(n)}</span>`).join('')}</div>
+            <div class="meta">
+              <span title="Jackpot">💰 ${toPeso(d.jackpot)}</span>
+              <span title="Winners">👥 ${d.winners==null?'—':d.winners}</span>
+              ${d.source_url?`<a href="${d.source_url}" target="_blank" rel="noopener">source ↗</a>`:''}
+            </div>
+          `;
+          cards.appendChild(card);
+        }
+      }
+    }
+
+    function renderHistory(){
+      const host = $('#historyList'); host.innerHTML='';
+      const h = loadHistory();
+      const dates = Object.keys(h).sort().slice(-7);
+      if(dates.length===0){ host.innerHTML = '<div class="muted">No history yet. Refresh to load results.</div>'; return; }
+      for(const ymd of dates){
+        const wrapper = document.createElement('div'); wrapper.className='panel'; wrapper.style.margin='10px 0';
+        wrapper.innerHTML = `<div class="row" style="justify-content:space-between"><strong>${ymd}</strong><span class="muted small">${(h[ymd]?.draws?.length||0)} draws</span></div>`;
+        const inner = document.createElement('div'); inner.className='cards'; wrapper.appendChild(inner);
+        (h[ymd]?.draws||[]).forEach(d=>{
+          const c = document.createElement('div'); c.className='card';
+          c.innerHTML = `<div class="game"><div class="gicon">🎟️</div><div class="gname">${escapeHtml(d.game)}</div><span class="badge ${d.status==='official'?'official':'pending'}">${d.status}</span></div>
+                         <div class="nums">${String(d.numbers).split('-').map(n=>`<span class='num'>${escapeHtml(n)}</span>`).join('')}</div>
+                         <div class="meta"><span>🕘 ${fmtTimeHM(d.time)}</span> <span>💰 ${toPeso(d.jackpot)}</span> <span>👥 ${d.winners==null?'—':d.winners}</span></div>`;
+          inner.appendChild(c);
+        });
+        host.appendChild(wrapper);
+      }
+    }
+
+    function setStatus(text){ $('#statusText').textContent = text; }
+
+    // ---------- Tabs
+    $$('.tab').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        $$('.tab').forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        const k = btn.dataset.tab;
+        $('#panel-today').hidden = k!=='today';
+        $('#panel-history').hidden = k!=='history';
+        $('#panel-schedule').hidden = k!=='schedule';
+        if(k==='history') renderHistory();
+        if(k==='schedule') renderSchedule();
+      });
+    });
+
+    // ---------- Date + countdown
+    function initDatePicker(){
+      const dp = $('#datePicker');
+      dp.value = todayYMD();
+      $('#btnToday').addEventListener('click', ()=>{ dp.value = todayYMD(); loadAndRender(); });
+      dp.addEventListener('change', loadAndRender);
+      $('#dateChip').textContent = new Intl.DateTimeFormat('en-PH', {dateStyle:'full', timeZone:TZ}).format(new Date());
+    }
+
+    function tickCountdown(){
+      const ymd = todayYMD();
+      const now = new Date();
+      let next = null;
+      for (const t of DRAW_TIMES){
+        const dt = fromYMDTime(ymd, t);
+        if (dt > now){ next = dt; break; }
+      }
+      if(!next){ // next day 14:00
+        const [y,m,d]=ymd.split('-').map(Number);
+        const tomorrow = new Date(Date.UTC(y, m-1, d+1));
+        next = new Date(`${tomorrow.getUTCFullYear()}-${String(tomorrow.getUTCMonth()+1).padStart(2,'0')}-${String(tomorrow.getUTCDate()).padStart(2,'0')}T14:00:00+08:00`);
+      }
+      $('#nextDrawIn').textContent = timeUntil(next);
+    }
+    setInterval(tickCountdown, 1000);
+
+    // ---------- Import/Export
+    $('#btnImport').addEventListener('click', ()=> $('#fileInput').click());
+    $('#fileInput').addEventListener('change', async (e)=>{
+      const f = e.target.files?.[0]; if(!f) return;
+      try{ const txt = await f.text(); const data = JSON.parse(txt); renderResults(data); saveHistory(data.date||todayYMD(), data); setLastUpdated(); alert('Imported and rendered.'); }
+      catch(err){ alert('Invalid JSON: '+err.message); }
+      finally{ e.target.value = ''; }
+    });
+
+    $('#btnExport').addEventListener('click', ()=>{
+      try{
+        const hist = loadHistory();
+        const ymd = $('#datePicker').value || todayYMD();
+        const data = hist[ymd] || demoData(ymd);
+        const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href=url; a.download=`ph-lotto-${ymd}.json`; a.click(); setTimeout(()=>URL.revokeObjectURL(url), 1500);
+      }catch(err){ alert('Nothing to export yet. Try Refresh first.'); }
+    });
+
+    // ---------- Settings modal
+    const modal = $('#settingsModal');
+    $('#btnSettings').addEventListener('click', ()=>{ $('#dataUrl').value = settings.dataUrl||''; updateExampleJson(); modal.showModal(); });
+    $('#btnCloseSettings').addEventListener('click', ()=> modal.close());
+    $('#btnClearSettings').addEventListener('click', ()=>{ settings={ dataUrl:'', schedule: defaultSchedule }; saveSettings(); alert('Cleared. Back to Demo Mode.'); modal.close(); loadAndRender(); });
+    $('#btnSaveSettings').addEventListener('click', ()=>{ settings.dataUrl = ($('#dataUrl').value||'').trim(); saveSettings(); modal.close(); loadAndRender(); });
+    $('#btnTestFetch').addEventListener('click', async ()=>{
+      const ymd = $('#datePicker').value || todayYMD();
+      const url = ($('#dataUrl').value||'').trim();
+      if(!url){ alert('Enter an endpoint URL first.'); return; }
+      const final = url.includes('{date}') ? url.replace('{date}', ymd) : (url.includes('date=')? url : (url + (url.includes('?')?'&':'?') + 'date=' + ymd));
+      try{ const r = await fetch(final, {cache:'no-store'}); const j = await r.json(); alert('Fetch OK. ' + (Array.isArray(j.draws)? (j.draws.length + ' draws'): 'See console.')); console.log('Sample payload:', j); }
+      catch(e){ alert('Fetch failed. See console.'); console.warn(e); }
+    });
+
+    function updateExampleJson(){
+      const ex = demoData(todayYMD());
+      $('#exampleJson').textContent = JSON.stringify(ex, null, 2);
+    }
+
+    // ---------- Refresh
+    $('#btnRefresh').addEventListener('click', loadAndRender);
+    function setLastUpdated(){ $('#lastUpdated span:last-child').textContent = new Intl.DateTimeFormat('en-PH', {dateStyle:'medium', timeStyle:'short'}).format(new Date()); }
+
+    async function loadAndRender(){
+      const ymd = $('#datePicker').value || todayYMD();
+      $('#dateChip').textContent = new Intl.DateTimeFormat('en-PH', {dateStyle:'full', timeZone:TZ}).format(new Date(ymd + 'T12:00:00'));
+      const data = await fetchResults(ymd);
+      renderResults(data);
+      saveHistory(ymd, data);
+      renderHistory();
+      setLastUpdated();
+    }
+
+    // ---------- Accessibility
+    function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
+
+    // ---------- Init
+    function init(){
+      initDatePicker();
+      renderSchedule();
+      updateExampleJson();
+      loadAndRender();
+    }
+    init();
+  })();
+  </script>
+</body>
+</html>
